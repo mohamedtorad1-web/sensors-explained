@@ -1,0 +1,216 @@
+# Sensors Explained
+
+Code and ESP32 wiring for the **Sensors Explained** Shorts by Dr. Mohamed A. Torad (Electronics and Communication Engineering, HTI) on the YouTube channel *Mohamed A. Torad* (@HTI2007).
+
+Board: ESP32 DevKit (30-pin), Arduino IDE with the ESP32 core. Open the Serial Monitor at 115200 baud.
+
+## Part 1: Ultrasonic Sensor HC-SR04
+
+**Wiring:** On ESP32, power it from 5 volts, and use a voltage divider on Echo, because Echo outputs 5 volts.
+
+```cpp
+const int TRIG=5, ECHO=18;   // Echo through 1k/2k divider
+void setup(){Serial.begin(115200);pinMode(TRIG,OUTPUT);pinMode(ECHO,INPUT);}
+void loop(){digitalWrite(TRIG,LOW);delayMicroseconds(2);digitalWrite(TRIG,HIGH);delayMicroseconds(10);digitalWrite(TRIG,LOW);
+  long us=pulseIn(ECHO,HIGH,30000); Serial.printf("Distance: %.1f cm\n", us/58.0); delay(200);}
+```
+
+## Part 2: PIR Motion Sensor HC-SR501
+
+**Wiring:** Power it from 5 volts. The output is already 3.3 volts, so connect it straight to a GPIO.
+
+```cpp
+const int PIR=27;
+void setup(){Serial.begin(115200);pinMode(PIR,INPUT);pinMode(2,OUTPUT);}
+void loop(){bool m=digitalRead(PIR);digitalWrite(2,m);if(m)Serial.println("Motion!");delay(100);}
+```
+
+## Part 3: DHT11 and DHT22
+
+**Wiring:** On ESP32, connect it to 3.3 volts, and data to GPIO 4.
+
+```cpp
+#include <DHT.h>          // "DHT sensor library" by Adafruit
+DHT dht(4, DHT22);           // use DHT11 for the blue sensor
+void setup(){Serial.begin(115200);dht.begin();}
+void loop(){Serial.printf("T=%.1f C  H=%.1f %%\n",dht.readTemperature(),dht.readHumidity());delay(2000);}
+```
+
+## Part 4: MPU6050 Accelerometer and Gyro
+
+**Wiring:** On ESP32, SDA goes to GPIO 21, and SCL to GPIO 22.
+
+```cpp
+#include <Wire.h>
+void setup(){Serial.begin(115200);Wire.begin(21,22);Wire.beginTransmission(0x68);Wire.write(0x6B);Wire.write(0);Wire.endTransmission();}
+void loop(){Wire.beginTransmission(0x68);Wire.write(0x3B);Wire.endTransmission(false);Wire.requestFrom(0x68,6);
+  int16_t ax=Wire.read()<<8|Wire.read(), ay=Wire.read()<<8|Wire.read(), az=Wire.read()<<8|Wire.read();
+  Serial.printf("ax=%.2fg ay=%.2fg az=%.2fg\n",ax/16384.0,ay/16384.0,az/16384.0);delay(200);}
+```
+
+## Part 5: LDR Light Sensor
+
+**Wiring:** Power it from 3.3 volts. AO goes to GPIO 34, and DO to GPIO 25.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(25,INPUT);}
+void loop(){Serial.printf("Light raw=%d  dark=%d\n",analogRead(34),digitalRead(25));delay(300);}
+```
+
+## Part 6: Soil Moisture Sensor
+
+**Wiring:** Power it from 3.3 volts and read AOUT on GPIO 35.
+
+```cpp
+const int DRY=3000, WET=1200;   // calibrate these
+void setup(){Serial.begin(115200);}
+void loop(){int r=analogRead(35);Serial.printf("Moisture: %d %%\n",constrain(map(r,DRY,WET,0,100),0,100));delay(1000);}
+```
+
+## Part 7: MQ-2 Gas and Smoke Sensor
+
+**Wiring:** AO can reach 5 volts, so use a voltage divider before the ESP32 pin.
+
+```cpp
+// AO -> 10k -> GPIO34 -> 20k -> GND. Let the heater warm up first.
+void setup(){Serial.begin(115200);}
+void loop(){int r=analogRead(34);Serial.printf("Gas raw=%d %s\n",r,r>1800?"ALARM":"");delay(500);}
+```
+
+## Part 8: IR Obstacle Sensor
+
+**Wiring:** Power it from 3.3 volts. OUT goes to GPIO 26.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(26,INPUT);}
+void loop(){if(digitalRead(26)==LOW)Serial.println("Obstacle!");delay(100);}   // OUT is LOW when blocked
+```
+
+## Part 9: DS18B20 Waterproof Temperature
+
+**Wiring:** Connect data to GPIO 4, and add a 4.7 kilo ohm pull up resistor to 3.3 volts.
+
+```cpp
+#include <OneWire.h>
+#include <DallasTemperature.h>
+OneWire ow(4); DallasTemperature ds(&ow);   // 4.7k pull-up DQ->3V3
+void setup(){Serial.begin(115200);ds.begin();}
+void loop(){ds.requestTemperatures();Serial.printf("T=%.2f C\n",ds.getTempCByIndex(0));delay(1000);}
+```
+
+## Part 10: BMP280 Pressure Sensor
+
+**Wiring:** Use 3.3 volts only. SDA to GPIO 21, and SCL to GPIO 22.
+
+```cpp
+#include <Adafruit_BMP280.h>
+Adafruit_BMP280 bmp;
+void setup(){Serial.begin(115200);Wire.begin(21,22);if(!bmp.begin(0x76))Serial.println("BMP280 not found");}
+void loop(){Serial.printf("T=%.1f C  P=%.1f hPa  Alt=%.1f m\n",bmp.readTemperature(),bmp.readPressure()/100,bmp.readAltitude(1013.25));delay(1000);}
+```
+
+## Part 11: Sound Sensor KY-037
+
+**Wiring:** Power it from 3.3 volts. AO goes to GPIO 34, and DO to GPIO 27.
+
+```cpp
+bool lamp=false;
+void setup(){Serial.begin(115200);pinMode(27,INPUT);pinMode(2,OUTPUT);}
+void loop(){if(digitalRead(27)){lamp=!lamp;digitalWrite(2,lamp);delay(300);} }   // clap switch
+```
+
+## Part 12: Rain Sensor Module
+
+**Wiring:** Power it from 3.3 volts. AO goes to GPIO 35, and DO to GPIO 25.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(25,INPUT);}
+void loop(){Serial.printf("Rain raw=%d %s\n",analogRead(35),digitalRead(25)==LOW?"RAINING":"dry");delay(500);}
+```
+
+## Part 13: Flame Sensor Module
+
+**Wiring:** Power it from 3.3 volts. AO goes to GPIO 34, and DO to GPIO 26.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(26,INPUT);}
+void loop(){if(digitalRead(26)==LOW)Serial.printf("FLAME! level=%d\n",analogRead(34));delay(100);}
+```
+
+## Part 14: Hall Effect Sensor A3144
+
+**Wiring:** Power it from 3.3 volts. OUT goes to GPIO 4.
+
+```cpp
+volatile int count=0; void IRAM_ATTR hit(){count++;}
+void setup(){Serial.begin(115200);pinMode(4,INPUT_PULLUP);attachInterrupt(4,hit,FALLING);}
+void loop(){Serial.printf("Magnet passes: %d\n",count);delay(500);}
+```
+
+## Part 15: Touch Sensor TTP223
+
+**Wiring:** Power it from 3.3 volts. SIG goes to GPIO 13.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(13,INPUT);pinMode(2,OUTPUT);}
+void loop(){bool t=digitalRead(13);digitalWrite(2,t);if(t)Serial.println("Touched");delay(50);}
+```
+
+## Part 16: HX711 Load Cell Scale
+
+**Wiring:** Power it from 3.3 volts. DT goes to GPIO 19 and SCK to GPIO 4.
+
+```cpp
+#include <HX711.h>           // "HX711" by Bogdan Necula
+HX711 scale; float CAL=420.0;  // find with a known weight
+void setup(){Serial.begin(115200);scale.begin(19,4);scale.set_scale(CAL);scale.tare();}
+void loop(){Serial.printf("Weight: %.1f g\n",scale.get_units(5));delay(500);}
+```
+
+## Part 17: MAX30102 Pulse Oximeter
+
+**Wiring:** It uses I2C. Power from 3.3 volts, SDA to GPIO 21, SCL to GPIO 22.
+
+```cpp
+#include <MAX30105.h>          // SparkFun MAX3010x library
+#include <heartRate.h>
+MAX30105 s; long last=0; float bpm=0;
+void setup(){Serial.begin(115200);Wire.begin(21,22);s.begin(Wire,I2C_SPEED_FAST);s.setup();}
+void loop(){long ir=s.getIR();if(checkForBeat(ir)){bpm=60000.0/(millis()-last);last=millis();Serial.printf("BPM: %.0f\n",bpm);}}
+```
+
+## Part 18: VL53L0X Laser Distance Sensor
+
+**Wiring:** It uses I2C. Power from 3.3 volts, SDA to GPIO 21, SCL to GPIO 22.
+
+```cpp
+#include <Adafruit_VL53L0X.h>
+Adafruit_VL53L0X lox;
+void setup(){Serial.begin(115200);Wire.begin(21,22);lox.begin();}
+void loop(){VL53L0X_RangingMeasurementData_t m;lox.rangingTest(&m,false);if(m.RangeStatus!=4)Serial.printf("%d mm\n",m.RangeMilliMeter);delay(100);}
+```
+
+## Part 19: BH1750 Light Sensor
+
+**Wiring:** It uses I2C. Power from 3.3 volts, SDA to GPIO 21, SCL to GPIO 22.
+
+```cpp
+#include <BH1750.h>            // by Christopher Laws
+BH1750 lux;
+void setup(){Serial.begin(115200);Wire.begin(21,22);lux.begin();}
+void loop(){Serial.printf("Light: %.0f lux\n",lux.readLightLevel());delay(500);}
+```
+
+## Part 20: MQ-135 Air Quality Sensor
+
+**Wiring:** Power it from 5 volts. AO can reach 5 volts, so use a divider into GPIO 34.
+
+```cpp
+// AO -> 10k -> GPIO34 -> 20k -> GND. Warm up a few minutes; compare with fresh-air reading.
+int base;
+void setup(){Serial.begin(115200);delay(60000);base=analogRead(34);}
+void loop(){int r=analogRead(34);Serial.printf("Air raw=%d (%s)\n",r,r>base*1.3?"POOR":"OK");delay(1000);}
+```
+
+## License
+MIT. Free to use in your classes and projects.
