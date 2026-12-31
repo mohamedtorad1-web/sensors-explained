@@ -212,5 +212,58 @@ void setup(){Serial.begin(115200);delay(60000);base=analogRead(34);}
 void loop(){int r=analogRead(34);Serial.printf("Air raw=%d (%s)\n",r,r>base*1.3?"POOR":"OK");delay(1000);}
 ```
 
+## Part 21: ACS712 Current Sensor
+
+**Wiring:** Power it from 5 volts. OUT can reach 5 volts, so use a divider into GPIO 34.
+
+```cpp
+// OUT -> 10k -> GPIO34 -> 20k -> GND (5A version: 185 mV/A, 2.5 V at 0 A)
+float zero;
+void setup(){Serial.begin(115200);long s=0;for(int i=0;i<200;i++)s+=analogReadMilliVolts(34);zero=s/200.0;}
+void loop(){long s=0;for(int i=0;i<200;i++)s+=analogReadMilliVolts(34);float mv=(s/200.0-zero)*1.5;   // undo the divider
+  Serial.printf("Current: %.2f A\n",mv/185.0);delay(500);}
+```
+
+## Part 22: Voltage Sensor Module
+
+**Wiring:** S goes to GPIO 35 and minus to GND. The plus pin is not needed.
+
+```cpp
+void setup(){Serial.begin(115200);}
+void loop(){float v=analogReadMilliVolts(35)/1000.0*5.0;Serial.printf("Input: %.2f V\n",v);delay(500);}   // max ~16 V on ESP32
+```
+
+## Part 23: LM35 Temperature Sensor
+
+**Wiring:** Power it from 5 volts. VOUT goes to GPIO 34. The output stays low, so it is safe.
+
+```cpp
+void setup(){Serial.begin(115200);}
+void loop(){long s=0;for(int i=0;i<10;i++)s+=analogReadMilliVolts(34);Serial.printf("T = %.1f C\n",s/10.0/10.0);delay(1000);}   // 10 mV per C
+```
+
+## Part 24: NTC Thermistor
+
+**Wiring:** Power it from 3.3 volts. AO goes to GPIO 34, and DO to GPIO 25.
+
+```cpp
+// Module: VCC-NTC-AO-10k-GND assumed. Check your board; swap the formula if the NTC is on the low side.
+const float R0=10000,B=3950,T0=298.15;
+void setup(){Serial.begin(115200);pinMode(25,INPUT);}
+void loop(){float v=analogReadMilliVolts(34)/1000.0;float r=10000*(3.3-v)/v;
+  float t=1/(1/T0+log(r/R0)/B)-273.15;Serial.printf("T = %.1f C  alarm=%d\n",t,digitalRead(25));delay(1000);}
+```
+
+## Part 25: Water Level Sensor
+
+**Wiring:** Plus goes to GPIO 25 as switched power, S to GPIO 35, and minus to GND.
+
+```cpp
+const int PWR=25, SIG=35;
+void setup(){Serial.begin(115200);pinMode(PWR,OUTPUT);digitalWrite(PWR,LOW);}
+void loop(){digitalWrite(PWR,HIGH);delay(10);int v=analogRead(SIG);digitalWrite(PWR,LOW);
+  Serial.printf("Level raw=%d\n",v);delay(2000);}   // power only while reading: less corrosion
+```
+
 ## License
 MIT. Free to use in your classes and projects.
