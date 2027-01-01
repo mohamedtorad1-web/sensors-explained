@@ -265,5 +265,62 @@ void loop(){digitalWrite(PWR,HIGH);delay(10);int v=analogRead(SIG);digitalWrite(
   Serial.printf("Level raw=%d\n",v);delay(2000);}   // power only while reading: less corrosion
 ```
 
+## Part 26: NEO-6M GPS Module
+
+**Wiring:** Power it from 3.3 volts. Module TX goes to RX2, and module RX to TX2.
+
+```cpp
+#include <TinyGPSPlus.h>
+TinyGPSPlus gps;
+void setup(){Serial.begin(115200);Serial2.begin(9600,SERIAL_8N1,16,17);}   // RX2=16, TX2=17
+void loop(){while(Serial2.available())gps.encode(Serial2.read());
+  if(gps.location.isUpdated())Serial.printf("%.6f, %.6f  sats=%d\n",gps.location.lat(),gps.location.lng(),gps.satellites.value());}
+```
+
+## Part 27: RC522 RFID Reader
+
+**Wiring:** SDA to D5, SCK to D18, MOSI to D23, MISO to D19, RST to D4, power 3.3 volts.
+
+```cpp
+#include <SPI.h>
+#include <MFRC522.h>
+MFRC522 rfid(5,4);   // SDA/SS=5, RST=4
+void setup(){Serial.begin(115200);SPI.begin();rfid.PCD_Init();}
+void loop(){if(!rfid.PICC_IsNewCardPresent()||!rfid.PICC_ReadCardSerial())return;
+  Serial.print("UID:");for(byte i=0;i<rfid.uid.size;i++)Serial.printf(" %02X",rfid.uid.uidByte[i]);Serial.println();rfid.PICC_HaltA();}
+```
+
+## Part 28: Analog Joystick Module
+
+**Wiring:** Power it from 3.3 volts. VRx to D34, VRy to D35, SW to D25 with pull-up.
+
+```cpp
+void setup(){Serial.begin(115200);pinMode(25,INPUT_PULLUP);}
+void loop(){int x=analogRead(34)-2048,y=analogRead(35)-2048;if(abs(x)<200)x=0;if(abs(y)<200)y=0;   // dead zone
+  Serial.printf("x=%5d y=%5d pressed=%d\n",x,y,digitalRead(25)==LOW);delay(100);}
+```
+
+## Part 29: KY-040 Rotary Encoder
+
+**Wiring:** Power from 3.3 volts. CLK to D32, DT to D33, SW to D25.
+
+```cpp
+volatile int pos=0; int last;
+void IRAM_ATTR tick(){int clk=digitalRead(32),dt=digitalRead(33);if(clk!=last){pos+=(dt!=clk)?1:-1;last=clk;}}
+void setup(){Serial.begin(115200);pinMode(32,INPUT_PULLUP);pinMode(33,INPUT_PULLUP);pinMode(25,INPUT_PULLUP);last=digitalRead(32);attachInterrupt(32,tick,CHANGE);}
+void loop(){static int p=-1;if(p!=pos){p=pos;Serial.println(p);}if(digitalRead(25)==LOW){pos=0;delay(200);}}
+```
+
+## Part 30: MAX6675 Thermocouple
+
+**Wiring:** Power 3.3 volts. SCK to D18, CS to D5, SO to D19.
+
+```cpp
+#include <max6675.h>   // "MAX6675 library" by Adafruit
+MAX6675 tc(18,5,19);    // SCK, CS, SO
+void setup(){Serial.begin(115200);delay(500);}
+void loop(){Serial.printf("T = %.2f C\n",tc.readCelsius());delay(1000);}   // needs >=220 ms between reads
+```
+
 ## License
 MIT. Free to use in your classes and projects.
