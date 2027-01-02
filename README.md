@@ -322,5 +322,60 @@ void setup(){Serial.begin(115200);delay(500);}
 void loop(){Serial.printf("T = %.2f C\n",tc.readCelsius());delay(1000);}   // needs >=220 ms between reads
 ```
 
+## Part 31: TCS34725 Color Sensor
+
+**Wiring:** It uses I2C. VIN to 3.3 volts, SDA to D21, SCL to D22.
+
+```cpp
+#include <Adafruit_TCS34725.h>   // "Adafruit TCS34725" library
+Adafruit_TCS34725 tcs(TCS34725_INTEGRATIONTIME_50MS, TCS34725_GAIN_4X);
+void setup(){Serial.begin(115200);if(!tcs.begin())Serial.println("TCS34725 not found");}
+void loop(){float r,g,b;tcs.getRGB(&r,&g,&b);Serial.printf("R=%d G=%d B=%d\n",(int)r,(int)g,(int)b);delay(500);}
+```
+
+## Part 32: INA219 Power Monitor
+
+**Wiring:** Load in series between Vin+ and Vin-. VCC to 3.3 volts, SDA to D21, SCL to D22.
+
+```cpp
+#include <Adafruit_INA219.h>   // "Adafruit INA219" library
+Adafruit_INA219 ina;
+void setup(){Serial.begin(115200);ina.begin();}
+void loop(){float v=ina.getBusVoltage_V(),ma=ina.getCurrent_mA();Serial.printf("%.2f V  %.1f mA  %.1f mW\n",v,ma,ina.getPower_mW());delay(1000);}
+```
+
+## Part 33: DS3231 Real Time Clock
+
+**Wiring:** It uses I2C. VCC to 3.3 volts, SDA to D21, SCL to D22.
+
+```cpp
+#include <RTClib.h>   // "RTClib" by Adafruit
+RTC_DS3231 rtc;
+void setup(){Serial.begin(115200);rtc.begin();if(rtc.lostPower())rtc.adjust(DateTime(F(__DATE__),F(__TIME__)));}
+void loop(){DateTime t=rtc.now();Serial.printf("%04d-%02d-%02d %02d:%02d:%02d  %.2f C\n",t.year(),t.month(),t.day(),t.hour(),t.minute(),t.second(),rtc.getTemperature());delay(1000);}
+```
+
+## Part 34: SW-420 Vibration Sensor
+
+**Wiring:** VCC to 3.3 volts, GND to GND, DO to D25.
+
+```cpp
+volatile int hits=0;
+void IRAM_ATTR shake(){hits++;}
+void setup(){Serial.begin(115200);pinMode(25,INPUT);attachInterrupt(25,shake,RISING);}
+void loop(){int h=hits;hits=0;if(h>0)Serial.printf("Vibration! %d pulses\n",h);delay(500);}
+```
+
+## Part 35: MLX90614 IR Thermometer
+
+**Wiring:** It uses I2C. VIN to 3.3 volts, SDA to D21, SCL to D22.
+
+```cpp
+#include <Adafruit_MLX90614.h>   // "Adafruit MLX90614" library
+Adafruit_MLX90614 mlx;
+void setup(){Serial.begin(115200);mlx.begin();}
+void loop(){Serial.printf("Object %.2f C   Ambient %.2f C\n",mlx.readObjectTempC(),mlx.readAmbientTempC());delay(500);}
+```
+
 ## License
 MIT. Free to use in your classes and projects.
